@@ -288,12 +288,13 @@ $('#join-form').addEventListener('submit', async event => {
   try {
     const result = await fetch('/api/contact', {
       method: 'POST',
-     const result = await fetch('https://yyjdckgnaamfexdvigqk.supabase.co/functions/v1/site-contact', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl5amRja2duYWFtZmV4ZHZpZ3FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2NDI0MzcsImV4cCI6MjA4OTIxODQzN30.tUY57Zb9dyB6VmayJxQKm91mYWbSLPJdGWxKZDjRAhs' },,
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, id: pendingContact.id }),
     });
-    if (result.ok) {
+    if (result.status === 200 || result.status === 201) {
+      // A static host may return its HTML fallback with HTTP 200.
+      if ((await result.json())?.ok !== true) throw new Error('Missing contact receipt');
       pendingContact.accepted = true;
       showContactReceipt();
     } else if (result.status === 422) {

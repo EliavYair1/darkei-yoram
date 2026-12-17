@@ -115,6 +115,7 @@ export async function submitContact(request: Request, env: Cloudflare.Env) {
     if (existing.accepted) return reply(200);
 
     const result = await fetch(CONTACTS_URL, {
+      redirect: "error",
       method: "POST",
       headers: {
         "Authorization": `Bearer ${env.SUPABASE_ANON_KEY}`,
@@ -125,7 +126,10 @@ export async function submitContact(request: Request, env: Cloudflare.Env) {
       signal: AbortSignal.timeout(16000),
       body: payload,
     });
-    if (result.ok) {
+    if (result.status === 200 || result.status === 201) {
+      // Only cache an explicit receipt from the contact function.
+      const receipt = await result.json() as { ok?: unknown } | null;
+      if (receipt?.ok !== true) return reply(503, "unavailable");
       await db.prepare("UPDATE contact_submission SET accepted = 1 WHERE id = ? AND payload_hash = ?")
         .bind(id, payloadHash).run().catch(() => {});
       return reply(result.status);
